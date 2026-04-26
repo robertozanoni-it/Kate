@@ -1743,20 +1743,45 @@ function showCalDay(ds){
 
 // ===== CATEGORIES =====
 function openCatModal(catId) {
-  document.getElementById('edit-cat-id').value=catId||'';
-  buildColorSwatches();
-  if(catId){const c=state.categories.find(x=>x.id===catId);document.getElementById('cat-name').value=c.name;document.getElementById('cat-type').value=c.type;document.getElementById('cat-color').value=c.color;document.getElementById('cat-icon').value=c.icon||'';selectSwatch(c.color);}
-  else{document.getElementById('cat-name').value='';document.getElementById('cat-type').value='both';document.getElementById('cat-color').value=PRESET_COLORS[0];document.getElementById('cat-icon').value='';selectSwatch(PRESET_COLORS[0]);}
+  document.getElementById('edit-cat-id').value = catId||'';
+  if (catId) {
+    const c = state.categories.find(x=>x.id===catId);
+    document.getElementById('cat-name').value  = c.name;
+    document.getElementById('cat-type').value  = c.type;
+    document.getElementById('cat-color').value = c.color;
+    document.getElementById('cat-icon').value  = c.icon||'';
+    buildColorSwatches(c.color);
+  } else {
+    document.getElementById('cat-name').value  = '';
+    document.getElementById('cat-type').value  = 'both';
+    document.getElementById('cat-color').value = PRESET_COLORS[0];
+    document.getElementById('cat-icon').value  = '';
+    buildColorSwatches(PRESET_COLORS[0]);
+  }
   openModal('modal-cat');
 }
-function buildColorSwatches(){
-  const cur=document.getElementById('cat-color').value;
-  document.getElementById('cat-color-swatches').innerHTML=PRESET_COLORS.map(c=>`<div class="color-swatch${c===cur?' selected':''}" style="background:${c}" onclick="selectSwatch('${c}')"></div>`).join('')+`<div class="color-custom"><input type="color" value="${cur}" oninput="selectSwatch(this.value)"></div>`;
+
+// ===== FIX: usa data-color per il confronto, evita style.background che il browser converte in rgb() =====
+function buildColorSwatches(selectedColor) {
+  const cur = selectedColor || document.getElementById('cat-color').value;
+  document.getElementById('cat-color-swatches').innerHTML =
+    PRESET_COLORS.map(c =>
+      `<div class="color-swatch${c === cur ? ' selected' : ''}" data-color="${c}" style="background:${c}" onclick="selectSwatch('${c}')"></div>`
+    ).join('') +
+    `<div class="color-custom"><input type="color" value="${cur}" oninput="selectSwatch(this.value)"></div>`;
 }
-function selectSwatch(color){
-  document.getElementById('cat-color').value=color;
-  document.querySelectorAll('.color-swatch').forEach(s=>{s.classList.toggle('selected',s.style.background===color||s.style.backgroundColor===color);});
+
+function selectSwatch(color) {
+  document.getElementById('cat-color').value = color;
+  // Confronto su data-color (stringa hex originale) invece di style.background (convertito in rgb dal browser)
+  document.querySelectorAll('#cat-color-swatches .color-swatch').forEach(s => {
+    s.classList.toggle('selected', s.dataset.color === color);
+  });
+  // Sincronizza il color picker custom
+  const picker = document.querySelector('#cat-color-swatches input[type=color]');
+  if (picker) picker.value = color;
 }
+
 function saveCat(){
   const id=document.getElementById('edit-cat-id').value;
   const name=document.getElementById('cat-name').value.trim();
